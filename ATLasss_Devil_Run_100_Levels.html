@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ATLasss – Devil Run: 100 Levels</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131c;color:#fff;font-family:system-ui,Arial;display:flex;min-height:100vh;align-items:center;justify-content:center}
+#app{width:min(100vw,980px);padding:12px}header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+h1{font-size:clamp(18px,4vw,26px);margin:0;color:#ffcc55}#stats{font-size:14px;color:#cbd3e5}
+#frame{position:relative;border:2px solid #343c52;border-radius:14px;overflow:hidden;background:#171e2e;box-shadow:0 12px 40px #0008}
+canvas{display:block;width:100%;height:auto;touch-action:none}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0b1020c9;text-align:center;padding:20px}
+.panel{max-width:520px}.panel h2{color:#ffcc55;margin:0 0 8px}.panel p{line-height:1.5;color:#e1e6f2}
+button{border:0;border-radius:12px;background:#ffcc55;color:#151923;font-weight:800;padding:12px 18px;font-size:16px}
+#controls{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:12px;user-select:none}
+.pad{display:flex;gap:10px}.control{width:66px;height:58px;border-radius:14px;background:#29334a;color:white;font-size:24px;touch-action:none}
+#jump{width:100px;background:#b54dff;color:white}.hint{font-size:12px;color:#9eabc4;text-align:center;margin-top:8px}
+</style>
+</head>
+<body><main id="app">
+<header><h1>ATLasss – Devil Run</h1><div id="stats">Level 1 / 100 · Deaths: 0</div></header>
+<div id="frame"><canvas id="game" width="900" height="500"></canvas>
+<div id="overlay"><div class="panel"><h2>100 LEVEL CHALLENGE</h2><p>Reach the golden door. Watch out for surprise traps, moving platforms, disappearing floors and tricky jumps. Every 10 levels brings a new world!</p><button id="start">PLAY</button></div></div></div>
+<div id="controls"><div class="pad"><button class="control" id="left">◀</button><button class="control" id="right">▶</button></div><button class="control" id="jump">JUMP</button></div>
+<div class="hint">Touch controls or keyboard: ← → to move · Space / ↑ to jump · R to restart</div>
+</main>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),stats=document.getElementById('stats'),overlay=document.getElementById('overlay');
+let level=1,deaths=0,won=false,started=false,frame=0,keys={left:false,right:false,jump:false},player,world;
+const W=900,H=500,groundY=440;
+function makeWorld(n){
+ const diff=Math.floor((n-1)/10),gap=95+Math.min(55,diff*6),platY=365-Math.min(90,diff*7);
+ let plats=[{x:0,y:groundY,w:170,h:60},{x:250,y:platY,w:130,h:16},{x:450,y:platY-25,w:125,h:16},{x:650,y:groundY,w:250,h:60}];
+ let spikes=[];
+ if(n%2===0)spikes.push({x:175,y:groundY-18,w:65,h:18});
+ if(n%3===0)spikes.push({x:395,y:groundY-18,w:48,h:18});
+ if(n%4===0)spikes.push({x:585,y:groundY-18,w:55,h:18});
+ if(n%5===0)plats[1].vanish=true;
+ if(n%7===0)plats[2].move=true;
+ return {plats,spikes,door:{x:815,y:groundY-58,w:42,h:58},world:diff,flip:n%9===0,fall:n%6===0,secret:n%10===0};
+}
+function reset(){world=makeWorld(level);player={x:35,y:groundY-42,w:28,h:42,vx:0,vy:0,on:false};frame=0;won=false;stats.textContent=`Level ${level} / 100 · Deaths: ${deaths}`;}
+function die(){deaths++;reset();}
+function next(){if(level<100){level++;reset()}else{overlay.style.display='flex';overlay.innerHTML='<div class="panel"><h2>YOU BEAT ALL 100 LEVELS!</h2><p>Incredible run! You completed ATLasss – Devil Run.</p><button id="again">PLAY AGAIN</button></div>';document.getElementById('again').onclick=()=>{level=1;deaths=0;reset();overlay.style.display='none'};}}
+function rect(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function update(){
+ if(!started||won)return;frame++;
+ let speed=4.2+Math.min(1.5,world.world*.12);
+ let dir=(keys.right?1:0)-(keys.left?1:0);if(world.flip)dir=-dir;
+ player.vx=dir*speed;player.x+=player.vx;
+ if(keys.jump&&player.on){player.vy=-12.8-Math.min(1,world.world*.1);player.on=false}
+ player.vy+=.58;player.y+=player.vy;player.on=false;
+ for(const p of world.plats){
+  if(p.vanish&&frame%170>105)continue;
+  let px=p.x;if(p.move)px+=Math.sin(frame*.045)*38;
+  if(player.vy>=0&&player.x+player.w>px&&player.x<px+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+20){
+   player.y=p.y-player.h;player.vy=0;player.on=true;
+  }
+ }
+ if(player.x<0)player.x=0;if(player.x+player.w>W)player.x=W-player.w;
+ if(player.y>H+30)die();
+ for(const s of world.spikes)if(rect(player,s))die();
+ // Surprise floor cracks on selected stages
+ if(world.fall&&frame%230>125&&player.x>260&&player.x<380&&player.y>platYsafe()-90) { if(player.y>groundY-65)die(); }
+ if(rect(player,world.door)){next()}
+}
+function platYsafe(){return 360}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ let hue=220-world.world*13;ctx.fillStyle=`hsl(${hue},35%,15%)`;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#ffffff0b';for(let i=0;i<24;i++){let x=(i*83+frame*.15)%W;ctx.fillRect(x,50+(i*37)%260,3,3)}
+ // distant skyline
+ ctx.fillStyle='#202a40';for(let i=0;i<12;i++){let x=i*82;ctx.fillRect(x,330-(i%3)*24,55,110)}
+ // platforms
+ for(const p of world.plats){if(p.vanish&&frame%170>105)continue;let x=p.x;if(p.move)x+=Math.sin(frame*.045)*38;ctx.fillStyle='#64718d';ctx.fillRect(x,p.y,p.w,p.h);ctx.fillStyle='#a9bad8';ctx.fillRect(x,p.y,p.w,5)}
+ // spikes
+ for(const s of world.spikes){ctx.fillStyle='#ff5268';for(let x=s.x;x<s.x+s.w;x+=16){ctx.beginPath();ctx.moveTo(x,s.y+s.h);ctx.lineTo(x+8,s.y);ctx.lineTo(x+16,s.y+s.h);ctx.fill()}}
+ // floor
+ ctx.fillStyle='#34405a';ctx.fillRect(0,groundY,W,H-groundY);
+ // door
+ ctx.fillStyle='#ffcc55';ctx.fillRect(world.door.x,world.door.y,world.door.w,world.door.h);ctx.fillStyle='#533b14';ctx.beginPath();ctx.arc(world.door.x+30,world.door.y+30,3,0,Math.PI*2);ctx.fill();
+ // player
+ ctx.fillStyle='#63e6be';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#102b2a';ctx.fillRect(player.x+17,player.y+9,5,5);
+ ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.fillText(`LEVEL ${level}`,24,34);
+ if(world.flip){ctx.fillStyle='#ffcc55';ctx.font='14px system-ui';ctx.fillText('CONTROLS REVERSED!',650,34)}
+ if(world.fall){ctx.fillStyle='#ffcc55';ctx.font='14px system-ui';ctx.fillText('SOME FLOORS ARE UNSTABLE',560,56)}
+}
+function loop(){update();draw();requestAnimationFrame(loop)}
+document.getElementById('start').onclick=()=>{started=true;overlay.style.display='none';reset()};
+function bind(id,k){let el=document.getElementById(id);['pointerdown'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();keys[k]=true}));['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();keys[k]=false}));}
+bind('left','left');bind('right','right');bind('jump','jump');
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp',' ','KeyR'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft')keys.left=true;if(e.key==='ArrowRight')keys.right=true;if(e.key==='ArrowUp'||e.key===' ')keys.jump=true;if(e.key.toLowerCase()==='r'&&started)reset()});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false;if(e.key==='ArrowUp'||e.key===' ')keys.jump=false});
+reset();loop();
+})();
+</script></body></html>
