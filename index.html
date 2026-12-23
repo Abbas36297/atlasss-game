@@ -62,13 +62,17 @@ function resize(){const r=canvas.getBoundingClientRect();const d=Math.min(device
 new ResizeObserver(resize).observe(canvas);resize();
 function makeLevel(n){
  const floor=H*.82,scale=W/900,base=floor;
+ // Four visual worlds rotate as the player advances.
+ const world=Math.floor((n-1)/10)%4;
+ document.getElementById('hint').innerHTML='Move: ◀ ▶ &nbsp; Jump: ▲ / Space<br>Careful — traps get trickier every level!';
+
  player={x:35*scale,y:base-42*scale,w:28*scale,h:38*scale,vx:0,vy:0,on:false};
  platforms=[{x:0,y:base,w:W,h:H-base}];
- hazards=[];let count=Math.min(2+Math.floor(n/5),10);
+ hazards=[];let count=Math.min(2+Math.floor(n/4),13);
  for(let i=0;i<count;i++){
-  let x=(145+i*(650/count))*scale,y=base-(i%3===1?95:0)*scale;
-  let w=(35+(n%4)*4)*scale;
-  hazards.push({x,y:y-13*scale,w,h:13*scale,active:true,type:(i+n)%3});
+  let x=(125+i*(680/count))*scale,y=base-(i%3===1?78+(n%5)*5:0)*scale;
+  let w=(32+(n%5)*3)*scale;
+  hazards.push({x,y:y-13*scale,w,h:13*scale,active:true,type:(i+n)%3,phase:i*.8+n*.3});
  }
  // A few raised ledges make later stages more varied.
  if(n>4)for(let i=0;i<Math.min(3,Math.floor(n/12)+1);i++)platforms.push({x:(230+i*190)*scale,y:base-(85+(i%2)*45)*scale,w:105*scale,h:12*scale});
@@ -86,19 +90,49 @@ function win(){if(won)return;won=true;running=false;stars++;starsEl.textContent=
 function bindHold(id,key){const el=document.getElementById(id);const down=e=>{e.preventDefault();keys[key]=true};const up=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,up))}
 bindHold('left','left');bindHold('right','right');
 document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
-function jump(){if(player&&player.on&&running){player.vy=-H*.027;player.on=false}}
+function jump(){if(player&&player.on&&running){player.vy=-H*.022;player.on=false}}
 window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')jump()});
 window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false});
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function draw(){
  const s=W/900,ground=H*.82;
  ctx.clearRect(0,0,W,H);
- // Decorative sky, stars and distant hills.
- let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#202958');grad.addColorStop(1,'#526e91');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
- for(let i=0;i<28;i++){let x=(i*137+frame*.08)%(W+20),y=(i*71)%(H*.55);ctx.fillStyle='#ffffff88';ctx.fillRect(x,y,2*s,2*s)}
- ctx.fillStyle='#34466b';ctx.beginPath();ctx.moveTo(0,ground);for(let x=0;x<=W;x+=W/8)ctx.lineTo(x,ground-(Math.sin(x/W*8+frame*.006)*18+24)*s);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ // Distinct pixel-art-inspired worlds, changing every ten levels.
+ const world=Math.floor((level-1)/10)%4;
+ const palettes=[
+  ['#152d36','#345d4a','#6ca36b'], // forest
+  ['#321d32','#7b3541','#f28b42'], // lava
+  ['#142b50','#426f9b','#b5e8ff'], // ice
+  ['#17183f','#343078','#ff65bd']  // neon city
+ ];
+ const pal=palettes[world];
+ let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,pal[0]);grad.addColorStop(1,pal[1]);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ // stars / floating embers / snow pixels
+ for(let i=0;i<42;i++){
+  let x=(i*137+frame*(world===1?.22:.06))%(W+20),y=(i*71+frame*(world===2?.25:0))%(H*.64);
+  ctx.fillStyle=world===1?'#ffbd6b99':world===2?'#e7faffaa':'#ffffff88';
+  ctx.fillRect(x,y,3*s,3*s);
+ }
+ // Layered blocky silhouettes
+ const hill=world===0?'#234a3b':world===1?'#54283b':world===2?'#31577b':'#25245f';
+ ctx.fillStyle=hill;
+ for(let i=0;i<10;i++){
+  let x=i*W/9-10*s,hh=(45+(i*37%75))*s;
+  ctx.fillRect(x,ground-hh,W/12,hh);
+  if(world===0){ctx.fillStyle='#39724c';ctx.fillRect(x-8*s,ground-hh-14*s,W/12+16*s,18*s);ctx.fillStyle=hill;}
+  if(world===3){ctx.fillStyle='#f35db0';ctx.fillRect(x+W/40,ground-hh+12*s,4*s,8*s);ctx.fillStyle=hill;}
+ }
+ if(world===0){ // tree canopies
+  for(let i=0;i<7;i++){let x=i*W/6;ctx.fillStyle=i%2?'#4e9860':'#397b55';ctx.fillRect(x,ground-175*s,22*s,95*s);ctx.fillRect(x-18*s,ground-195*s,58*s,28*s);}
+ } else if(world===1){ // lava glow
+  ctx.fillStyle='#ff7b37';for(let i=0;i<8;i++)ctx.fillRect(i*W/7,ground+8*s,45*s,5*s);
+ } else if(world===2){ // ice crystals
+  ctx.fillStyle='#a8eaff';for(let i=0;i<9;i++){let x=i*W/8;ctx.beginPath();ctx.moveTo(x,ground-90*s);ctx.lineTo(x+15*s,ground-45*s);ctx.lineTo(x-10*s,ground-45*s);ctx.fill();}
+ } else { // city windows
+  ctx.fillStyle='#ff83d1';for(let i=0;i<20;i++)ctx.fillRect((i*43%W),ground-(50+i*13%130)*s,5*s,7*s);
+ }
  platforms.forEach(p=>{rect(p.x,p.y,p.w,p.h,'#d5b46c');rect(p.x,p.y,p.w,5*s,'#fff0a8')});
- hazards.forEach((h,i)=>{ctx.fillStyle=h.type===0?'#ff527c':h.type===1?'#ff9d48':'#c77bff';ctx.beginPath();ctx.moveTo(h.x,h.y+h.h);ctx.lineTo(h.x+h.w/2,h.y-h.h*.8);ctx.lineTo(h.x+h.w,h.y+h.h);ctx.fill()});
+ hazards.forEach((h,i)=>{let wobble=level>=15?Math.sin(frame*.035+h.phase)*Math.min(12*s,level*.25*s):0;ctx.fillStyle=h.type===0?'#ff527c':h.type===1?'#ff9d48':'#c77bff';ctx.beginPath();ctx.moveTo(h.x+wobble,h.y+h.h);ctx.lineTo(h.x+h.w/2+wobble,h.y-h.h*.8);ctx.lineTo(h.x+h.w+wobble,h.y+h.h);ctx.fill()});
  // Door
  rect(door.x,door.y,door.w,door.h,'#ff79bd');rect(door.x+door.w*.65,door.y+door.h*.55,4*s,4*s,'#fff3a5');
  // Player
@@ -107,12 +141,12 @@ function draw(){
 }
 function update(){
  if(running&&player){
-  frame++;let s=W/900,spd=H*.009;
+  frame++;let s=W/900,spd=H*.0032;
   player.vx=((keys.right?1:0)-(keys.left?1:0))*spd;player.x+=player.vx;
-  player.vy+=H*.0011;player.y+=player.vy;player.on=false;
+  player.vy+=H*.00062;player.y+=player.vy;player.on=false;
   platforms.forEach(p=>{if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+Math.max(14,H*.035)&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true}});
   // Every few levels, selected floor sections briefly vanish after contact.
-  hazards.forEach(h=>{if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y&&player.y<h.y+h.h)lose()});
+  hazards.forEach(h=>{let wobble=level>=15?Math.sin(frame*.035+h.phase)*Math.min(12*s,level*.25*s):0;let hx=h.x+wobble;if(player.x+player.w>hx&&player.x<hx+h.w&&player.y+player.h>h.y&&player.y<h.y+h.h)lose()});
   if(player.y>H+30)lose();
   if(player.x<0)player.x=0;if(player.x+player.w>W)player.x=W-player.w;
   if(player.x+player.w>door.x&&player.x<door.x+door.w&&player.y+player.h>door.y)win();
