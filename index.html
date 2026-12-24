@@ -17,7 +17,7 @@ canvas{width:100%;height:100%;display:block}
 .ctrl{width:clamp(66px,18vw,112px);height:clamp(66px,18vw,112px);border:2px solid #7776b5;border-radius:24px;background:linear-gradient(145deg,#303b70,#171d42);color:white;font-size:34px;font-weight:800;box-shadow:0 5px 0 #11152b;touch-action:none}
 .ctrl:active{transform:translateY(3px);box-shadow:0 2px 0 #11152b}
 #help{flex:1;text-align:center;color:#d9dcff;font-size:clamp(11px,3vw,16px);line-height:1.35}
-#overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#07101dcc;text-align:center;padding:24px}
+#overlay{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;pointer-events:auto;background:#07101dcc;text-align:center;padding:24px}
 #panel{background:#22294e;border:2px solid #ffdf76;border-radius:22px;padding:24px;max-width:340px;width:100%}
 #panel h2{color:#ffdf76;margin:0 0 8px}
 #panel button{background:#ff78b7;border:0;border-radius:14px;padding:12px 24px;font-size:17px;font-weight:800;color:#21152d}
@@ -67,7 +67,7 @@ world=Math.floor((level-1)/10)%10;let c=colors[world],floor=H*.78;
 platforms=[{x:0,y:floor,w:W,h:H-floor,ground:true}];
 let n=3+Math.min(5,Math.floor((level-1)/15));
 for(let i=0;i<n;i++){let x=W*(.18+i*.145),y=floor-(i%2?H*.12:H*.20)-Math.floor(i/3)*H*.035;platforms.push({x,y,w:W*.12,h:14})}
-spikes=[];let count=Math.min(2+Math.floor(level/12),8);
+spikes=[];let count=level<=10?0:Math.min(1+Math.floor(level/15),6);
 for(let i=0;i<count;i++){let x=W*(.14+i*(.72/count));spikes.push({x,y:floor-18,w:18+(level%4)*2,h:18})}
 player={x:W*.06,y:floor-36,w:22,h:32,vx:0,vy:0,on:false};
 door={x:W*.91,y:floor-54,w:34,h:54};cam=0;won=false;dead=false;
