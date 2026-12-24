@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10152d">
+<title>ATLasss - 100 Levels</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10152d;color:white;font-family:Arial,sans-serif;touch-action:none}
+#app{height:100dvh;max-width:900px;margin:auto;display:flex;flex-direction:column;padding:10px;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#ffdf76;font-size:clamp(18px,4vw,27px)}
+#stats{text-align:right;color:white;font-size:15px}
+#bar{height:9px;background:#373b60;border-radius:20px;overflow:hidden}
+#progress{height:100%;width:1%;background:linear-gradient(90deg,#ff78b7,#ffd76a)}
+#stage{position:relative;flex:1;min-height:0;border:4px solid #7776b5;border-radius:28px;overflow:hidden;background:#183b38}
+canvas{width:100%;height:100%;display:block}
+#hint{position:absolute;top:10px;left:12px;font-size:13px;text-shadow:1px 1px 3px black;pointer-events:none}
+#controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ctrl{width:clamp(65px,18vw,110px);height:clamp(65px,18vw,110px);border:3px solid #7776b5;border-radius:25px;background:linear-gradient(145deg,#303b70,#171d42);color:white;font-size:35px;font-weight:bold;touch-action:none}
+.ctrl:active{transform:translateY(3px)}
+#help{flex:1;text-align:center;color:#d9dcff;font-size:clamp(10px,3vw,15px);line-height:1.4}
+#overlay{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:#07101ddd;text-align:center;padding:20px}
+#overlay.show{display:flex;animation:fade .3s}
+#panel{background:#22294e;border:2px solid #ffdf76;border-radius:22px;padding:24px;width:100%;max-width:350px;animation:pop .4s}
+#panel h2{color:#ffdf76}
+#panel button{background:#ff78b7;border:0;border-radius:14px;padding:14px 25px;font-size:18px;font-weight:bold;color:#21152d}
+#emoji{font-size:55px;animation:bounce .5s infinite alternate}
+.confetti{position:absolute;top:-20px;width:9px;height:14px;animation:fall 2s linear forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+@keyframes bounce{to{transform:scale(1.2) rotate(10deg)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<div>✨ ATLasss ✨</div>
+<div id="stats">LEVEL 1 / 100<br>⭐ 0</div>
+</header>
+<div id="bar"><div id="progress"></div></div>
+<div id="stage">
+<canvas id="game"></canvas>
+<div id="hint">Forest World • Level 1</div>
+<div id="overlay">
+<div id="panel">
+<div id="emoji">🎉</div>
+<h2 id="title">LEVEL COMPLETE!</h2>
+<p id="message">Amazing!</p>
+<button id="next">NEXT LEVEL ▶</button>
+</div>
+</div>
+</div>
+<div id="controls">
+<button class="ctrl" id="left" aria-label="Move left">◀</button>
+<button class="ctrl" id="right" aria-label="Move right">▶</button>
+<div id="help">MOVE ◀ ▶<br>JUMP ▲ / SPACE<br>Find the pink door!</div>
+<button class="ctrl" id="jump" aria-label="Jump">▲</button>
+</div>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+let W=800,H=600,level=1,score=0;
+let player,platforms,spikes,door,won=false,last=0,world=0;
+let keys={left:false,right:false};
+
+const themes=["Forest","Lava","Ice","Neon","Desert","Candy","Castle","Jungle","Sky","Crystal"];
+const colors=[
+["#173f38","#28634a","#67b96b","#d6b46b","#ff78b7"],
+["#251b2c","#5c2936","#ff6b32","#453044","#ffd166"],
+["#253c60","#638eb8","#c7edff","#eaf7ff","#ff8fc8"],
+["#101638","#34318a","#27d7ed","#26204c","#ff5ce1"],
+["#563d2a","#a36a38","#e9b65c","#704c32","#f77b55"],
+["#603b72","#d96bb8","#ffcc74","#754f9c","#75e2d0"],
+["#29263c","#65506d","#b49a73","#40364f","#ff7cb7"],
+["#123e36","#24745a","#77c76c","#75503c","#ffdb75"],
+["#253c69","#648ac7","#d6e9ff","#53639b","#ffdb75"],
+["#20244d","#4a4e9a","#73e8e1","#37386b","#f5a6ff"]
+];
+
+function resize(){
+ const r=canvas.getBoundingClientRect();
+ const d=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=Math.round(r.width*d);
+ canvas.height=Math.round(r.height*d);
+ ctx.setTransform(d,0,0,d,0,0);
+ W=r.width; H=r.height;
+ makeLevel();
+}
+function makeLevel(){
+ world=Math.floor((level-1)/10)%10;
+ const c=colors[world],floor=H*.78;
+ platforms=[{x:0,y:floor,w:W,h:H-floor,ground:true}];
+ const n=Math.min(7,2+Math.floor(level/12));
+ for(let i=0;i<n;i++){
+  const x=W*(.19+i*.105),y=floor-(i%2?H*.12:H*.20);
+  platforms.push({x,y,w:W*.105,h:14});
+ }
+ spikes=[];
+ const count=Math.min(6,Math.floor((level-1)/8));
+ for(let i=0;i<count;i++){
+  const x=W*(.19+i*(.60/Math.max(1,count)));
+  spikes.push({x,y:floor-20,w:20+(level%4)*2,h:20});
+ }
+ player={x:W*.05,y:floor-34,w:23,h:32,vx:0,vy:0,on:true};
+ door={x:W-82,y:floor-62,w:68,h:62};
+ won=false;
+ $("hint").textContent=themes[world]+" World • Level "+level+" — Find the pink door!";
+ $("stats").innerHTML="LEVEL "+level+" / 100<br>⭐ "+score;
+ $("progress").style.width=level+"%";
+ $("overlay").classList.remove("show");
+ $("overlay").style.display="none";
+}
+function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function draw(){
+ const c=colors[world];
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<14;i++){
+  const x=(i*73)%W;
+  rect(x,H*.45,20,H*.25,c[2]);
+  rect(x-10,H*.45,40,14,c[2]);
+  rect(x+4,H*.37,27,20,c[2]);
+ }
+ platforms.forEach(p=>{
+  rect(p.x,p.y,p.w,p.h,p.ground?c[3]:c[2]);
+  if(!p.ground)rect(p.x,p.y,p.w,4,c[4]);
+ });
+ spikes.forEach(s=>{
+  ctx.fillStyle=world===1?"#ffcf4a":c[4];
+  ctx.beginPath();ctx.moveTo(s.x,s.y+s.h);
+  ctx.lineTo(s.x+s.w/2,s.y);ctx.lineTo(s.x+s.w,s.y+s.h);
+  ctx.closePath();ctx.fill();
+ });
+ rect(door.x,door.y,door.w,door.h,c[4]);
+ rect(door.x+9,door.y+9,door.w-18,door.h-9,"#ffe4f4");
+ ctx.fillStyle="#7c4770";ctx.beginPath();
+ ctx.arc(door.x+door.w-14,door.y+34,3,0,Math.PI*2);ctx.fill();
+ rect(player.x,player.y,player.w,player.h,"#ffe36e");
+ rect(player.x+4,player.y+7,4,4,"#26334b");
+ rect(player.x+15,player.y+7,4,4,"#26334b");
+ rect(player.x+7,player.y+22,9,3,"#d36a61");
+}
+function collide(a,b){
+ return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+}
+function celebrate(){
+ const messages=[
+  "Main character energy! 😎","Even the traps need a break! 😂",
+  "Achievement unlocked! 🏆","YOU ARE THE FINAL BOSS! 💀",
+  "That was legendary! 🔥","Next level says hello! 👀",
+  "Jumping champion! 🥇","Your skills just went UP! 🚀"
+ ];
+ $("title").textContent=level===100?"🏆 ALL 100 LEVELS COMPLETED!":"🎊 LEVEL "+level+" CLEARED!";
+ $("message").textContent=messages[Math.floor(Math.random()*messages.length)]+" +10 ⭐";
+ $("emoji").textContent=["🎉","😂","🏆","🔥","🥳","🚀"][Math.floor(Math.random()*6)];
+ $("next").textContent=level===100?"PLAY AGAIN 🔄":"NEXT LEVEL ▶";
+ $("overlay").style.display="flex";
+ $("overlay").classList.add("show");
+ for(let i=0;i<45;i++){
+  const bit=document.createElement("i");bit.className="confetti";
+  bit.style.left=Math.random()*100+"%";
+  bit.style.background=["#ffdf76","#ff78b7","#71e6d0","#a88cff"][i%4];
+  bit.style.animationDelay=Math.random()*.5+"s";
+  $("stage").appendChild(bit);
+  setTimeout(()=>bit.remove(),2500);
+ }
+}
+function resetPlayer(){
+ player.x=W*.05;player.y=H*.78-player.h;player.vy=0;player.on=true;
+ score=Math.max(0,score-1);
+ $("stats").innerHTML="LEVEL "+level+" / 100<br>⭐ "+score;
+}
+function update(dt){
+ if(won)return;
+ const floor=H*.78;
+ player.vx=0;
+ if(keys.left)player.vx-=210;
+ if(keys.right)player.vx+=210;
+ player.x+=player.vx*dt;
+ player.x=Math.max(0,Math.min(W-player.w,player.x));
+ const oldBottom=player.y+player.h;
+ player.vy+=1100*dt;player.y+=player.vy*dt;player.on=false;
+ for(const p of platforms){
+  if(player.vy>=0&&oldBottom<=p.y+5&&player.y+player.h>=p.y&&player.x+player.w>p.x&&player.x<p.x+p.w){
+   player.y=p.y-player.h;player.vy=0;player.on=true;
+  }
+ }
+ if(player.y>H+30)resetPlayer();
+ for(const s of spikes){if(collide(player,s)){resetPlayer();break}}
+ const doorHit={x:door.x-12,y:door.y-12,w:door.w+24,h:door.h+24};
+ if(collide(player,doorHit)){
+  won=true;score+=10;
+  $("stats").innerHTML="LEVEL "+level+" / 100<br>⭐ "+score;
+  celebrate();
+ }
+}
+function jump(){if(player&&player.on&&!won){player.vy=-490;player.on=false}}
+function bind(id,key){
+ const b=$(id);
+ b.addEventListener("pointerdown",e=>{
+  e.preventDefault();keys[key]=true;
+  if(b.setPointerCapture)b.setPointerCapture(e.pointerId);
+ });
+ ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>{
+  b.addEventListener(ev,()=>keys[key]=false);
+ });
+ window.addEventListener("pointerup",()=>keys[key]=false);
+}
+bind("left","left");bind("right","right");
+$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
+window.addEventListener("keydown",e=>{
+ if(["ArrowLeft","ArrowRight"," ","ArrowUp","a","d","w"].includes(e.key))e.preventDefault();
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
+ if(e.key===" "||e.key==="ArrowUp"||e.key==="w")jump();
+});
+window.addEventListener("keyup",e=>{
+ if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
+ if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
+});
+$("next").addEventListener("click",()=>{
+ if(level>=100){level=1;score=0}else{level++}
+ makeLevel();
+});
+function loop(t){
+ const dt=Math.min((t-last)/1000||0,.033);
+ last=t;update(dt);draw();requestAnimationFrame(loop);
+}
+window.addEventListener("resize",resize);
+resize();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
