@@ -1,240 +1,125 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#10152d">
-<title>ATLasss - 100 Levels</title>
+<meta name="theme-color" content="#11152b">
+<title>ATLasss — Love Trap Adventure</title>
 <style>
+:root{--gold:#ffd76a;--pink:#ff78b7;--ink:#11152b}
 *{box-sizing:border-box}
-html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10152d;color:white;font-family:Arial,sans-serif;touch-action:none}
-#app{height:100dvh;max-width:900px;margin:auto;display:flex;flex-direction:column;padding:10px;gap:8px}
-header{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#ffdf76;font-size:clamp(18px,4vw,27px)}
-#stats{text-align:right;color:white;font-size:15px}
-#bar{height:9px;background:#373b60;border-radius:20px;overflow:hidden}
-#progress{height:100%;width:1%;background:linear-gradient(90deg,#ff78b7,#ffd76a)}
-#stage{position:relative;flex:1;min-height:0;border:4px solid #7776b5;border-radius:28px;overflow:hidden;background:#183b38}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 15%,#30366b,#101326 65%);color:#fff;font-family:system-ui,Arial,sans-serif;touch-action:none}
+body{display:grid;place-items:center}
+#app{width:min(100vw,980px);height:100dvh;display:flex;flex-direction:column;padding:10px;gap:8px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:42px}
+h1{font-size:clamp(18px,4vw,26px);margin:0;color:var(--gold);letter-spacing:1px}
+#stats{font-size:12px;color:#d7dcff;text-align:right}
+#stage{position:relative;flex:1;min-height:0;border:2px solid #626aa9;border-radius:18px;overflow:hidden;background:linear-gradient(#222c58,#344b71 65%,#202b46);box-shadow:0 14px 40px #0008}
 canvas{width:100%;height:100%;display:block}
-#hint{position:absolute;top:10px;left:12px;font-size:13px;text-shadow:1px 1px 3px black;pointer-events:none}
-#controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.ctrl{width:clamp(65px,18vw,110px);height:clamp(65px,18vw,110px);border:3px solid #7776b5;border-radius:25px;background:linear-gradient(145deg,#303b70,#171d42);color:white;font-size:35px;font-weight:bold;touch-action:none}
-.ctrl:active{transform:translateY(3px)}
-#help{flex:1;text-align:center;color:#d9dcff;font-size:clamp(10px,3vw,15px);line-height:1.4}
-#overlay{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;background:#07101ddd;text-align:center;padding:20px}
-#overlay.show{display:flex;animation:fade .3s}
-#panel{background:#22294e;border:2px solid #ffdf76;border-radius:22px;padding:24px;width:100%;max-width:350px;animation:pop .4s}
-#panel h2{color:#ffdf76}
-#panel button{background:#ff78b7;border:0;border-radius:14px;padding:14px 25px;font-size:18px;font-weight:bold;color:#21152d}
-#emoji{font-size:55px;animation:bounce .5s infinite alternate}
-.confetti{position:absolute;top:-20px;width:9px;height:14px;animation:fall 2s linear forwards;pointer-events:none}
-@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
-@keyframes bounce{to{transform:scale(1.2) rotate(10deg)}}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-@keyframes pop{from{transform:scale(.7)}to{transform:scale(1)}}
+#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:#080b1dcc;text-align:center}
+.panel{max-width:440px;background:#171d3af2;border:1px solid #7079b8;border-radius:20px;padding:22px;box-shadow:0 12px 40px #0008}
+.panel h2{color:var(--gold);margin:0 0 8px;font-size:clamp(22px,5vw,32px)}
+.panel p{color:#e4e7ff;line-height:1.45;margin:8px 0 16px}
+button{border:0;border-radius:14px;padding:12px 18px;font-weight:800;font-size:15px;color:#20213c;background:linear-gradient(135deg,#ffe58d,#ff9ecb);box-shadow:0 5px 0 #a65c88;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #a65c88}
+#controls{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:68px}
+.pad{display:flex;gap:10px}
+.ctrl{width:64px;height:58px;font-size:24px;padding:0;border-radius:16px;background:#29325d;color:#fff;box-shadow:0 4px 0 #121832;border:1px solid #7d87c4}
+#hint{font-size:11px;color:#c6cbed;text-align:center;flex:1}
+#levelbar{height:6px;background:#ffffff25;border-radius:8px;overflow:hidden}
+#progress{height:100%;width:1%;background:linear-gradient(90deg,#ffe27b,#ff79bd);transition:width .25s}
+@media (orientation:landscape) and (max-height:520px){
+ #app{padding:6px;gap:5px}header{min-height:28px}#controls{min-height:52px}.ctrl{height:46px;width:58px}
+ #stage{border-radius:12px}#stats{font-size:10px}
+}
+@media (orientation:portrait){#app{max-width:620px}}
 </style>
 </head>
 <body>
 <div id="app">
-<header>
-<div>✨ ATLasss ✨</div>
-<div id="stats">LEVEL 1 / 100<br>⭐ 0</div>
-</header>
-<div id="bar"><div id="progress"></div></div>
-<div id="stage">
-<canvas id="game"></canvas>
-<div id="hint">Forest World • Level 1</div>
-<div id="overlay">
-<div id="panel">
-<div id="emoji">🎉</div>
-<h2 id="title">LEVEL COMPLETE!</h2>
-<p id="message">Amazing!</p>
-<button id="next">NEXT LEVEL ▶</button>
-</div>
-</div>
-</div>
+<header><h1>✦ ATLasss ✦</h1><div id="stats">LEVEL <b id="level">1</b> / 100<br>⭐ <b id="stars">0</b></div></header>
+<div id="levelbar"><div id="progress"></div></div>
+<div id="stage"><canvas id="game"></canvas><div id="overlay"><div class="panel"><h2>ATLasss: Love Trap Adventure 💖</h2><p>100 tricky levels. Sneaky floors, surprise traps and sweet victory lines. Reach the pink door!</p><button id="start">START PLAYING</button></div></div></div>
 <div id="controls">
-<button class="ctrl" id="left" aria-label="Move left">◀</button>
-<button class="ctrl" id="right" aria-label="Move right">▶</button>
-<div id="help">MOVE ◀ ▶<br>JUMP ▲ / SPACE<br>Find the pink door!</div>
-<button class="ctrl" id="jump" aria-label="Jump">▲</button>
+ <div class="pad"><button class="ctrl" id="left" aria-label="Left">◀</button><button class="ctrl" id="right" aria-label="Right">▶</button></div>
+ <div id="hint">Move: ◀ ▶ &nbsp; Jump: ▲ / Space<br>Rotate your phone for landscape mode</div>
+ <button class="ctrl" id="jump" aria-label="Jump">▲</button>
 </div>
 </div>
 <script>
 (()=>{
-const canvas=document.getElementById("game");
-const ctx=canvas.getContext("2d");
-const $=id=>document.getElementById(id);
-let W=800,H=600,level=1,score=0;
-let player,platforms,spikes,door,won=false,last=0,world=0;
-let keys={left:false,right:false};
-
-const themes=["Forest","Lava","Ice","Neon","Desert","Candy","Castle","Jungle","Sky","Crystal"];
-const colors=[
-["#173f38","#28634a","#67b96b","#d6b46b","#ff78b7"],
-["#251b2c","#5c2936","#ff6b32","#453044","#ffd166"],
-["#253c60","#638eb8","#c7edff","#eaf7ff","#ff8fc8"],
-["#101638","#34318a","#27d7ed","#26204c","#ff5ce1"],
-["#563d2a","#a36a38","#e9b65c","#704c32","#f77b55"],
-["#603b72","#d96bb8","#ffcc74","#754f9c","#75e2d0"],
-["#29263c","#65506d","#b49a73","#40364f","#ff7cb7"],
-["#123e36","#24745a","#77c76c","#75503c","#ffdb75"],
-["#253c69","#648ac7","#d6e9ff","#53639b","#ffdb75"],
-["#20244d","#4a4e9a","#73e8e1","#37386b","#f5a6ff"]
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const overlay=document.getElementById('overlay'),levelEl=document.getElementById('level'),starsEl=document.getElementById('stars'),progress=document.getElementById('progress');
+let W=900,H=500,level=1,stars=0,running=false,won=false,dead=false,keys={},touch={left:false,right:false},player,platforms=[],hazards=[],door,cam=0,frame=0;
+const quotes=[
+"You crossed the trap, but not my thoughts! ❤️","Are you magic? You make every level special. ✨",
+"Careful! You might fall for someone, not the trap! 😉","Your smile deserves a bonus life! 💗",
+"One more level closer to stealing hearts!","You make winning look adorable. 💕",
+"Even the sneakiest trap couldn't trick you!","A little courage, a lot of charm. 🌟",
+"Your next adventure is just one heartbeat away.","Level cleared. Heart captured. 💘"
 ];
-
-function resize(){
- const r=canvas.getBoundingClientRect();
- const d=Math.min(window.devicePixelRatio||1,2);
- canvas.width=Math.round(r.width*d);
- canvas.height=Math.round(r.height*d);
- ctx.setTransform(d,0,0,d,0,0);
- W=r.width; H=r.height;
- makeLevel();
-}
-function makeLevel(){
- world=Math.floor((level-1)/10)%10;
- const c=colors[world],floor=H*.78;
- platforms=[{x:0,y:floor,w:W,h:H-floor,ground:true}];
- const n=Math.min(7,2+Math.floor(level/12));
- for(let i=0;i<n;i++){
-  const x=W*(.19+i*.105),y=floor-(i%2?H*.12:H*.20);
-  platforms.push({x,y,w:W*.105,h:14});
- }
- spikes=[];
- const count=Math.min(6,Math.floor((level-1)/8));
+function resize(){const r=canvas.getBoundingClientRect();const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.max(1,Math.floor(r.width*d));canvas.height=Math.max(1,Math.floor(r.height*d));W=canvas.width;H=canvas.height;ctx.setTransform(1,0,0,1,0,0)}
+new ResizeObserver(resize).observe(canvas);resize();
+function makeLevel(n){
+ const floor=H*.82,scale=W/900,base=floor;
+ player={x:35*scale,y:base-42*scale,w:28*scale,h:38*scale,vx:0,vy:0,on:false};
+ platforms=[{x:0,y:base,w:W,h:H-base}];
+ hazards=[];let count=Math.min(2+Math.floor(n/5),10);
  for(let i=0;i<count;i++){
-  const x=W*(.19+i*(.60/Math.max(1,count)));
-  spikes.push({x,y:floor-20,w:20+(level%4)*2,h:20});
+  let x=(145+i*(650/count))*scale,y=base-(i%3===1?95:0)*scale;
+  let w=(35+(n%4)*4)*scale;
+  hazards.push({x,y:y-13*scale,w,h:13*scale,active:true,type:(i+n)%3});
  }
- player={x:W*.05,y:floor-34,w:23,h:32,vx:0,vy:0,on:true};
- door={x:W-82,y:floor-62,w:68,h:62};
- won=false;
- $("hint").textContent=themes[world]+" World • Level "+level+" — Find the pink door!";
- $("stats").innerHTML="LEVEL "+level+" / 100<br>⭐ "+score;
- $("progress").style.width=level+"%";
- $("overlay").classList.remove("show");
- $("overlay").style.display="none";
+ // A few raised ledges make later stages more varied.
+ if(n>4)for(let i=0;i<Math.min(3,Math.floor(n/12)+1);i++)platforms.push({x:(230+i*190)*scale,y:base-(85+(i%2)*45)*scale,w:105*scale,h:12*scale});
+ door={x:W-62*scale,y:base-62*scale,w:38*scale,h:62*scale};
+ cam=0;dead=false;won=false;
 }
-function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+function show(title,msg,button,action){overlay.style.display='flex';overlay.innerHTML=`<div class="panel"><h2>${title}</h2><p>${msg}</p><button id="action">${button}</button></div>`;document.getElementById('action').onclick=action}
+function start(){overlay.style.display='none';running=true;makeLevel(level)}
+document.getElementById('start').onclick=start;
+function lose(){if(dead||won)return;dead=true;running=false;show('Oops! Trap caught you 😅','That level was sneaky. Try again — you can do it!','RETRY',start)}
+function win(){if(won)return;won=true;running=false;stars++;starsEl.textContent=stars;
+ if(level===100)show('YOU DID IT! 💖','100 levels conquered! The adventure — and the love story — continues.','PLAY AGAIN',()=>{level=1;levelEl.textContent=level;progress.style.width='1%';start()});
+ else show('LEVEL '+level+' CLEARED! ⭐',quotes[(level-1)%quotes.length],'NEXT LEVEL',()=>{level++;levelEl.textContent=level;progress.style.width=level+'%';start()});
+}
+function bindHold(id,key){const el=document.getElementById(id);const down=e=>{e.preventDefault();keys[key]=true};const up=e=>{e.preventDefault();keys[key]=false};el.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,up))}
+bindHold('left','left');bindHold('right','right');
+document.getElementById('jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});
+function jump(){if(player&&player.on&&running){player.vy=-H*.027;player.on=false}}
+window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' ','ArrowUp'].includes(e.key))e.preventDefault();if(e.key==='ArrowLeft'||e.key==='a')keys.left=true;if(e.key==='ArrowRight'||e.key==='d')keys.right=true;if(e.key===' '||e.key==='ArrowUp'||e.key==='w')jump()});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.left=false;if(e.key==='ArrowRight'||e.key==='d')keys.right=false});
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
 function draw(){
- const c=colors[world];
- const g=ctx.createLinearGradient(0,0,0,H);
- g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);
- ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- for(let i=0;i<14;i++){
-  const x=(i*73)%W;
-  rect(x,H*.45,20,H*.25,c[2]);
-  rect(x-10,H*.45,40,14,c[2]);
-  rect(x+4,H*.37,27,20,c[2]);
+ const s=W/900,ground=H*.82;
+ ctx.clearRect(0,0,W,H);
+ // Decorative sky, stars and distant hills.
+ let grad=ctx.createLinearGradient(0,0,0,H);grad.addColorStop(0,'#202958');grad.addColorStop(1,'#526e91');ctx.fillStyle=grad;ctx.fillRect(0,0,W,H);
+ for(let i=0;i<28;i++){let x=(i*137+frame*.08)%(W+20),y=(i*71)%(H*.55);ctx.fillStyle='#ffffff88';ctx.fillRect(x,y,2*s,2*s)}
+ ctx.fillStyle='#34466b';ctx.beginPath();ctx.moveTo(0,ground);for(let x=0;x<=W;x+=W/8)ctx.lineTo(x,ground-(Math.sin(x/W*8+frame*.006)*18+24)*s);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+ platforms.forEach(p=>{rect(p.x,p.y,p.w,p.h,'#d5b46c');rect(p.x,p.y,p.w,5*s,'#fff0a8')});
+ hazards.forEach((h,i)=>{ctx.fillStyle=h.type===0?'#ff527c':h.type===1?'#ff9d48':'#c77bff';ctx.beginPath();ctx.moveTo(h.x,h.y+h.h);ctx.lineTo(h.x+h.w/2,h.y-h.h*.8);ctx.lineTo(h.x+h.w,h.y+h.h);ctx.fill()});
+ // Door
+ rect(door.x,door.y,door.w,door.h,'#ff79bd');rect(door.x+door.w*.65,door.y+door.h*.55,4*s,4*s,'#fff3a5');
+ // Player
+ if(player){ctx.fillStyle='#ffe17a';ctx.beginPath();ctx.roundRect(player.x,player.y,player.w,player.h,7*s);ctx.fill();ctx.fillStyle='#24284a';ctx.fillRect(player.x+player.w*.25,player.y+player.h*.28,4*s,4*s);ctx.fillRect(player.x+player.w*.65,player.y+player.h*.28,4*s,4*s);ctx.strokeStyle='#24284a';ctx.lineWidth=2*s;ctx.beginPath();ctx.arc(player.x+player.w/2,player.y+player.h*.62,5*s,0,Math.PI);ctx.stroke()}
+ ctx.fillStyle='#fff';ctx.font=`${13*s}px system-ui`;ctx.fillText('Find the pink door!',16*s,25*s);
+}
+function update(){
+ if(running&&player){
+  frame++;let s=W/900,spd=H*.009;
+  player.vx=((keys.right?1:0)-(keys.left?1:0))*spd;player.x+=player.vx;
+  player.vy+=H*.0011;player.y+=player.vy;player.on=false;
+  platforms.forEach(p=>{if(player.x+player.w>p.x&&player.x<p.x+p.w&&player.y+player.h>=p.y&&player.y+player.h<=p.y+Math.max(14,H*.035)&&player.vy>=0){player.y=p.y-player.h;player.vy=0;player.on=true}});
+  // Every few levels, selected floor sections briefly vanish after contact.
+  hazards.forEach(h=>{if(player.x+player.w>h.x&&player.x<h.x+h.w&&player.y+player.h>h.y&&player.y<h.y+h.h)lose()});
+  if(player.y>H+30)lose();
+  if(player.x<0)player.x=0;if(player.x+player.w>W)player.x=W-player.w;
+  if(player.x+player.w>door.x&&player.x<door.x+door.w&&player.y+player.h>door.y)win();
  }
- platforms.forEach(p=>{
-  rect(p.x,p.y,p.w,p.h,p.ground?c[3]:c[2]);
-  if(!p.ground)rect(p.x,p.y,p.w,4,c[4]);
- });
- spikes.forEach(s=>{
-  ctx.fillStyle=world===1?"#ffcf4a":c[4];
-  ctx.beginPath();ctx.moveTo(s.x,s.y+s.h);
-  ctx.lineTo(s.x+s.w/2,s.y);ctx.lineTo(s.x+s.w,s.y+s.h);
-  ctx.closePath();ctx.fill();
- });
- rect(door.x,door.y,door.w,door.h,c[4]);
- rect(door.x+9,door.y+9,door.w-18,door.h-9,"#ffe4f4");
- ctx.fillStyle="#7c4770";ctx.beginPath();
- ctx.arc(door.x+door.w-14,door.y+34,3,0,Math.PI*2);ctx.fill();
- rect(player.x,player.y,player.w,player.h,"#ffe36e");
- rect(player.x+4,player.y+7,4,4,"#26334b");
- rect(player.x+15,player.y+7,4,4,"#26334b");
- rect(player.x+7,player.y+22,9,3,"#d36a61");
+ draw();requestAnimationFrame(update)
 }
-function collide(a,b){
- return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-}
-function celebrate(){
- const messages=[
-  "Main character energy! 😎","Even the traps need a break! 😂",
-  "Achievement unlocked! 🏆","YOU ARE THE FINAL BOSS! 💀",
-  "That was legendary! 🔥","Next level says hello! 👀",
-  "Jumping champion! 🥇","Your skills just went UP! 🚀"
- ];
- $("title").textContent=level===100?"🏆 ALL 100 LEVELS COMPLETED!":"🎊 LEVEL "+level+" CLEARED!";
- $("message").textContent=messages[Math.floor(Math.random()*messages.length)]+" +10 ⭐";
- $("emoji").textContent=["🎉","😂","🏆","🔥","🥳","🚀"][Math.floor(Math.random()*6)];
- $("next").textContent=level===100?"PLAY AGAIN 🔄":"NEXT LEVEL ▶";
- $("overlay").style.display="flex";
- $("overlay").classList.add("show");
- for(let i=0;i<45;i++){
-  const bit=document.createElement("i");bit.className="confetti";
-  bit.style.left=Math.random()*100+"%";
-  bit.style.background=["#ffdf76","#ff78b7","#71e6d0","#a88cff"][i%4];
-  bit.style.animationDelay=Math.random()*.5+"s";
-  $("stage").appendChild(bit);
-  setTimeout(()=>bit.remove(),2500);
- }
-}
-function resetPlayer(){
- player.x=W*.05;player.y=H*.78-player.h;player.vy=0;player.on=true;
- score=Math.max(0,score-1);
- $("stats").innerHTML="LEVEL "+level+" / 100<br>⭐ "+score;
-}
-function update(dt){
- if(won)return;
- const floor=H*.78;
- player.vx=0;
- if(keys.left)player.vx-=210;
- if(keys.right)player.vx+=210;
- player.x+=player.vx*dt;
- player.x=Math.max(0,Math.min(W-player.w,player.x));
- const oldBottom=player.y+player.h;
- player.vy+=1100*dt;player.y+=player.vy*dt;player.on=false;
- for(const p of platforms){
-  if(player.vy>=0&&oldBottom<=p.y+5&&player.y+player.h>=p.y&&player.x+player.w>p.x&&player.x<p.x+p.w){
-   player.y=p.y-player.h;player.vy=0;player.on=true;
-  }
- }
- if(player.y>H+30)resetPlayer();
- for(const s of spikes){if(collide(player,s)){resetPlayer();break}}
- const doorHit={x:door.x-12,y:door.y-12,w:door.w+24,h:door.h+24};
- if(collide(player,doorHit)){
-  won=true;score+=10;
-  $("stats").innerHTML="LEVEL "+level+" / 100<br>⭐ "+score;
-  celebrate();
- }
-}
-function jump(){if(player&&player.on&&!won){player.vy=-490;player.on=false}}
-function bind(id,key){
- const b=$(id);
- b.addEventListener("pointerdown",e=>{
-  e.preventDefault();keys[key]=true;
-  if(b.setPointerCapture)b.setPointerCapture(e.pointerId);
- });
- ["pointerup","pointercancel","lostpointercapture"].forEach(ev=>{
-  b.addEventListener(ev,()=>keys[key]=false);
- });
- window.addEventListener("pointerup",()=>keys[key]=false);
-}
-bind("left","left");bind("right","right");
-$("jump").addEventListener("pointerdown",e=>{e.preventDefault();jump()});
-window.addEventListener("keydown",e=>{
- if(["ArrowLeft","ArrowRight"," ","ArrowUp","a","d","w"].includes(e.key))e.preventDefault();
- if(e.key==="ArrowLeft"||e.key==="a")keys.left=true;
- if(e.key==="ArrowRight"||e.key==="d")keys.right=true;
- if(e.key===" "||e.key==="ArrowUp"||e.key==="w")jump();
-});
-window.addEventListener("keyup",e=>{
- if(e.key==="ArrowLeft"||e.key==="a")keys.left=false;
- if(e.key==="ArrowRight"||e.key==="d")keys.right=false;
-});
-$("next").addEventListener("click",()=>{
- if(level>=100){level=1;score=0}else{level++}
- makeLevel();
-});
-function loop(t){
- const dt=Math.min((t-last)/1000||0,.033);
- last=t;update(dt);draw();requestAnimationFrame(loop);
-}
-window.addEventListener("resize",resize);
-resize();requestAnimationFrame(loop);
+makeLevel(1);update();
 })();
 </script>
-</body>
-</html>
+</body></html>
